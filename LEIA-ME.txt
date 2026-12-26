@@ -1,0 +1,34 @@
+NBA PLACAR FLUTUANTE — PROJETO ANDROID
+
+O que faz:
+- Permite escolher uma data no calendário, incluindo jogos futuros (por exemplo, amanhã).
+- Lista as partidas disponibilizadas pela ESPN para a data escolhida.
+- Permite selecionar qualquer partida daquela lista e definir uma meta personalizada.
+- Exibe em sobreposição: pontos de cada equipe, total somado, meta e pontos restantes.
+- Atualiza a consulta a cada 5 segundos enquanto o serviço está ativo.
+- Painel arrastável, minimizável e fechável.
+
+COMO ESCOLHER OUTROS JOGOS
+1. Abra o aplicativo.
+2. Toque em "Escolher data" e selecione hoje, amanhã ou outra data.
+3. Toque em "ATUALIZAR PARTIDAS".
+4. Escolha o confronto na lista.
+5. Digite sua meta e inicie o painel.
+
+IMPORTANTE
+Este pacote contém o CÓDIGO-FONTE e a configuração de compilação automática; não é um APK pronto.
+A lista depende dos eventos publicados pela fonte pública e não oficial da ESPN. Jogos futuros podem aparecer como agendados, sem placar; o painel passa a mostrar os pontos quando a partida começar e a ESPN disponibilizar os dados. A consulta tenta atualizar a cada 5 segundos, mas a atualização real depende da ESPN.
+
+COMO GERAR O APK USANDO APENAS O CELULAR
+1. Entre em https://github.com/ e crie/acesse sua conta.
+2. Crie um repositório novo, público ou privado, chamado NBA-Placar-Flutuante.
+3. No navegador do celular, abra o repositório e use Add file > Upload files.
+4. Extraia este ZIP no celular antes do envio. Envie o CONTEÚDO da pasta NBAOverlay (incluindo a pasta .github; se não aparecer, ative mostrar arquivos ocultos no gerenciador).
+5. Faça Commit changes na branch main.
+6. Abra a aba Actions do repositório. O fluxo Build Android APK será executado.
+7. Quando terminar com sucesso, abra a execução e baixe o artefato NBA-Placar-Flutuante-APK. Extraia o ZIP do artefato: dentro estará app-debug.apk.
+8. Instale o APK no Android. Na primeira execução, permita notificações se solicitado e, ao iniciar o painel, permita "Exibir sobre outros apps".
+
+Se o GitHub não aceitar o envio da pasta .github pelo fluxo de upload, crie a pasta e o arquivo .github/workflows/build.yml pelo editor web do GitHub e cole o conteúdo do arquivo build.yml deste pacote.
+
+O serviço usa foreground service do Android para manter o painel ativo e mostra uma notificação persistente enquanto estiver rodando. Para encerrar, toque no X do painel ou use Encerrar na notificação.
