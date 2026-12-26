@@ -1,5 +1,3 @@
-package br.com.placarflutuante.nba
-
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -11,6 +9,10 @@ data class Game(
     val id: String,
     val away: String,
     val home: String,
+    val awayFullName: String = "",
+    val homeFullName: String = "",
+    val awayLogoUrl: String = "",
+    val homeLogoUrl: String = "",
     val awayScore: Int = 0,
     val homeScore: Int = 0,
     val status: String = "",
@@ -22,6 +24,9 @@ data class Game(
 ) {
     val label: String
         get() = "$away x $home"
+
+    val fullLabel: String
+        get() = "${awayFullName.ifBlank { away }} vs ${homeFullName.ifBlank { home }}"
 
     val timingLine: String
         get() = when {
@@ -50,12 +55,15 @@ object NbaApi {
             val dateIso = ev.optString("date", "")
             val startBrt = formatIsoToBrt(dateIso)
 
-            val competitions = ev.optJSONArray("competitions")
-            val comp = competitions?.optJSONObject(0)
+            val comp = ev.optJSONArray("competitions")?.optJSONObject(0)
             val competitors = comp?.optJSONArray("competitors")
 
             var awayAbbr = "AWY"
             var homeAbbr = "HME"
+            var awayFull = "Visitante"
+            var homeFull = "Mandante"
+            var awayLogo = ""
+            var homeLogo = ""
             var awayScore = 0
             var homeScore = 0
 
@@ -66,12 +74,20 @@ object NbaApi {
                     val team = item.optJSONObject("team")
                     val abbr = team?.optString("abbreviation", "")?.ifBlank { null }
                         ?: team?.optString("shortDisplayName", "TEAM") ?: "TEAM"
+                    val fullName = team?.optString("displayName", "")?.ifBlank { null }
+                        ?: team?.optString("shortDisplayName", abbr) ?: abbr
+                    val logo = team?.optString("logo", "") ?: ""
                     val score = item.optString("score", "0").toIntOrNull() ?: 0
+
                     if (side == "away") {
                         awayAbbr = abbr
+                        awayFull = fullName
+                        awayLogo = logo
                         awayScore = score
                     } else if (side == "home") {
                         homeAbbr = abbr
+                        homeFull = fullName
+                        homeLogo = logo
                         homeScore = score
                     }
                 }
@@ -112,6 +128,10 @@ object NbaApi {
                     id = id,
                     away = awayAbbr,
                     home = homeAbbr,
+                    awayFullName = awayFull,
+                    homeFullName = homeFull,
+                    awayLogoUrl = awayLogo,
+                    homeLogoUrl = homeLogo,
                     awayScore = awayScore,
                     homeScore = homeScore,
                     status = statusText,
