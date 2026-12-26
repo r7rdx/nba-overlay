@@ -116,7 +116,7 @@ class MainActivity : Activity() {
         })
         headerCard.addView(topRow)
         headerCard.addView(TextView(this).apply {
-            text = "Horário de Brasília (BRT) • Quarto, relógio e meta ao vivo"
+            text = "Horário de Brasília (BRT) • Quarto, relógio e placar ao vivo"
             textSize = 13f
             setTextColor(muted)
             setPadding(0, 8, 0, 0)
@@ -246,14 +246,15 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 }
         }
         actionCard.addView(TextView(this).apply {
-            text = "META DE PONTOS"
+            text = "META DE PONTOS (OPCIONAL)"
             textSize = 11f
             setTextColor(muted)
             letterSpacing = 0.1f
             setPadding(0, 0, 0, 8)
         })
         meta = EditText(this).apply {
-            setText("232")
+            setText("")
+            hint = "0"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setTextColor(Color.WHITE)
             setHintTextColor(muted)
@@ -369,9 +370,10 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Atualize e escolha uma partida.", Toast.LENGTH_LONG).show()
             return
         }
-        val target = meta.text.toString().toIntOrNull()
-        if (target == null || target <= 0) {
-            meta.error = "Digite uma meta válida"
+        val rawMeta = meta.text.toString().trim()
+        val target = if (rawMeta.isEmpty()) 0 else rawMeta.toIntOrNull()
+        if (target == null || target < 0) {
+            meta.error = "Digite um número válido ou deixe em branco"
             return
         }
         if (!Settings.canDrawOverlays(this)) {
