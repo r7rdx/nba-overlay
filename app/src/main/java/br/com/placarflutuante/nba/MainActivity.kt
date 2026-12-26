@@ -395,7 +395,6 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Painel iniciado.", Toast.LENGTH_SHORT).show()
     }
 }
-EOF
      .setMessage("Ative 'Permitir sobreposição a outros apps' para o painel aparecer sobre o Chrome e outros aplicativos.")
                 .setPositiveButton("Abrir configuração") { _, _ ->
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
