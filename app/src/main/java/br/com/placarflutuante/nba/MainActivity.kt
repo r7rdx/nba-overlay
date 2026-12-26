@@ -53,11 +53,22 @@ class MainActivity : Activity() {
         return "Escolher data • ${parts.substring(6,8)}/${parts.substring(4,6)}/${parts.substring(0,4)}"
     }
     private fun chooseDate() {
-        val y = selectedDate.substring(0,4).toInt(); val m = selectedDate.substring(4,6).toInt()-1; val d = selectedDate.substring(6,8).toInt()
-        DatePickerDialog(this,  _, { _, year: Int, month: Int, day: Int ->
-            selectedDate = String.format(Locale.US, "%04d%02d%02d", year, month+1, day)
-            dateButton.text = dateLabel(); loadGames()
-        }, y, m, d).show()
+    val y = selectedDate.substring(0, 4).toInt()
+    val m = selectedDate.substring(4, 6).toInt() - 1
+    val d = selectedDate.substring(6, 8).toInt()
+    DatePickerDialog(
+        this,
+        android.app.DatePickerDialog.OnDateSetListener { _, year, month, day ->
+            selectedDate = String.format(Locale.US, "%04d%02d%02d", year, month + 1, day)
+            dateButton.text = dateLabel()
+            loadGames()
+        },
+        y,
+        m,
+        d
+    ).show()
+}
+
     }
     private fun loadGames() {
         status.text = "Buscando partidas de ${dateLabel()}..."
