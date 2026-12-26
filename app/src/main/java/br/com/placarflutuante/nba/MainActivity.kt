@@ -1,3 +1,5 @@
+package br.com.placarflutuante.nba
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
@@ -275,6 +277,127 @@ class MainActivity : Activity() {
                 cornerRadius = 20f
             }
             setPadding(16, 24, 16, 24)
+            setOnClickListener { startOverlay() }
+        }
+        actionCard.addView(start, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
+
+        status = TextView(this).apply {
+            text = "Carregando partidas..."
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(4, 12, 4, 0)
+        }
+        actionCard.addView(status)
+        root.addView(actionCard)
+
+        scroll.addView(root)
+        setContentView(scroll)
+        loadGames()
+    }
+
+    private fun updateMatchupPreview() {
+        val g = games.getOrNull(list.selectedItemPosition) ?: return
+        awayNameView.text = g.awayFullName.ifBlank { g.away }
+        homeNameView.text = g.homeFullName.ifBlank { g.home }
+        timingBadgeView.text = "${g.label}  •  ${g.timingLine}"
+
+        executor.execute {
+            val awayBmp = LogoLoader.load(this, g.awayLogoUrl)
+            val homeBmp = LogoLoader.load(this, g.homeLogoUrl)
+            runOnUiThread {
+                if (awayBmp != null) awayLogoView.setImageBitmap(awayBmp) else awayLogoView.setImageResource(android.R.drawable.ic_menu_compass)
+                if (homeBmp != null) homeLogoView.setImageBitmap(homeBmp) else homeLogoView.setImageResource(android.R.drawable.ic_menu_compass)
+            }
+        }
+    }
+
+    private fun dateLabel(): String {
+        val p = selectedDate
+        return "Data • ${p.substring(6, 8)}/${p.substring(4, 6)}/${p.substring(0, 4)}"
+    }
+
+    private fun chooseDate() {
+        val y = selectedDate.substring(0, 4).toInt()
+        val m = selectedDate.substring(4, 6).toInt() - 1
+        val d = selectedDate.substring(6, 8).toInt()
+        DatePickerDialog(this, { _, year, month, day ->
+            selectedDate = String.format(Locale.US, "%04d%02d%02d", year, month + 1, day)
+            dateButton.text = dateLabel()
+            loadGames()
+        }, y, m, d).show()
+    }
+
+    private fun loadGames() {
+        status.text = "Buscando jogos em BRT..."
+        executor.execute {
+            try {
+                val found = NbaApi.games(selectedDate)
+                runOnUiThread {
+                    games = found
+                    val labels = found.map { "${it.fullLabel}  •  ${it.timingLine}" }
+                    val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels) {
+                        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                            val v = super.getView(position, convertView, parent) as TextView
+                            v.setTextColor(Color.WHITE)
+                            v.textSize = 14f
+                            v.setPadding(12, 14, 12, 14)
+                            return v
+                        }
+
+                        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                            val v = super.getDropDownView(position, convertView, parent) as TextView
+                            v.setBackgroundColor(0xFF0A101A.toInt())
+                            v.setTextColor(Color.WHITE)
+                            v.textSize = 14f
+                            v.setPadding(24, 24, 24, 24)
+                            return v
+                        }
+                    }
+                    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    list.adapter = adapter
+                    updateMatchupPreview()
+                    status.text = if (found.isEmpty()) "Nenhuma partida encontrada." else "${found.size} partida(s) disponível(is)."
+                }
+            } catch (_: Exception) {
+                runOnUiThread { status.text = "Erro ao buscar partidas." }
+            }
+        }
+    }
+
+    private fun startOverlay() {
+        if (games.isEmpty() || list.selectedItemPosition !in games.indices) {
+            Toast.makeText(this, "Atualize e escolha uma partida.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val target = meta.text.toString().toIntOrNull()
+        if (target == null || target <= 0) {
+            meta.error = "Digite uma meta válida"
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Permitir sobreposição")
+                .setMessage("Ative 'Permitir sobreposição a outros apps' para usar o placar flutuante.")
+                .setPositiveButton("Abrir configuração") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            return
+        }
+        val g = games[list.selectedItemPosition]
+        val i = Intent(this, OverlayService::class.java).apply {
+            putExtra("game_id", g.id)
+            putExtra("away", g.away)
+            putExtra("home", g.home)
+            putExtra("meta", target)
+            putExtra("game_date", selectedDate)
+        }
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+        Toast.makeText(this, "Painel iniciado.", Toast.LENGTH_SHORT).show()
+    }
+}
+6, 24)
             setOnClickListener { startOverlay() }
         }
         actionCard.addView(start, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
