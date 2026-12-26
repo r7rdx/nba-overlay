@@ -1,15 +1,17 @@
 package br.com.placarflutuante.nba
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import java.text.SimpleDateFormat
@@ -25,51 +27,165 @@ class MainActivity : Activity() {
     private var selectedDate = SimpleDateFormat("yyyyMMdd", Locale.US).format(Calendar.getInstance().time)
     private lateinit var meta: EditText
     private lateinit var status: TextView
+    private lateinit var selectedInfo: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val bgMain = 0xFF0B1017.toInt()
+        val cardBg = 0xFF131C27.toInt()
+        val accent = 0xFF22C55E.toInt()
+        val muted = 0xFF94A3B8.toInt()
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
-            setBackgroundColor(0xFF101820.toInt())
+            setPadding(24, 32, 24, 32)
+            setBackgroundColor(bgMain)
         }
-        fun text(s: String, size: Float, color: Int = 0xFFFFFFFF.toInt()) = TextView(this).apply {
-            text = s
-            textSize = size
-            setTextColor(color)
-            setPadding(0, 8, 0, 12)
+
+        fun sectionTitle(s: String) = TextView(this).apply {
+            text = s.uppercase(Locale.ROOT)
+            textSize = 12f
+            setTextColor(muted)
+            letterSpacing = 0.08f
+            setPadding(0, 18, 0, 8)
         }
-        root.addView(text("NBA PLACAR FLUTUANTE", 22f))
-        root.addView(text("Escolha uma partida e defina sua meta de pontos.", 14f, 0xFFB9C5D0.toInt()))
-        dateButton = Button(this).apply { text = dateLabel(); setOnClickListener { chooseDate() } }
-        root.addView(text("Data dos jogos", 15f))
-        root.addView(dateButton)
-        list = Spinner(this)
-        root.addView(list, LinearLayout.LayoutParams(-1, 56))
-        val reload = Button(this).apply { text = "ATUALIZAR PARTIDAS"; setOnClickListener { loadGames() } }
-        root.addView(reload)
-        root.addView(text("Meta de pontos", 15f))
+
+        fun cardBox(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 16, 16, 16)
+            background = GradientDrawable().apply {
+                setColor(cardBg)
+                cornerRadius = 24f
+                setStroke(2, 0xFF1E293B.toInt())
+            }
+        }
+
+        root.addView(TextView(this).apply {
+            text = "NBA PLACAR FLUTUANTE"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        })
+        root.addView(TextView(this).apply {
+            text = "Horário de Brasília (BRT) • Relógio e meta ao vivo"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, 4, 0, 12)
+        })
+
+        val mainCard = cardBox()
+
+        mainCard.addView(sectionTitle("Data dos jogos"))
+        dateButton = Button(this).apply {
+            text = dateLabel()
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(0xFF1E293B.toInt())
+                cornerRadius = 18f
+            }
+            setPadding(16, 20, 16, 20)
+            setOnClickListener { chooseDate() }
+        }
+        mainCard.addView(dateButton)
+
+        mainCard.addView(sectionTitle("Escolha a partida"))
+        list = Spinner(this).apply {
+            background = GradientDrawable().apply {
+                setColor(0xFF0F172A.toInt())
+                cornerRadius = 18f
+                setStroke(2, 0xFF334155.toInt())
+            }
+            setPadding(16, 12, 16, 12)
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    updateSelectedInfo()
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
+        }
+        mainCard.addView(list, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        selectedInfo = TextView(this).apply {
+            text = "Nenhuma partida selecionada"
+            textSize = 13f
+            setTextColor(0xFF38BDF8.toInt())
+            setPadding(4, 10, 4, 4)
+        }
+        mainCard.addView(selectedInfo)
+
+        val reload = Button(this).apply {
+            text = "ATUALIZAR PARTIDAS"
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(0xFF2563EB.toInt())
+                cornerRadius = 18f
+            }
+            setPadding(16, 20, 16, 20)
+            setOnClickListener { loadGames() }
+        }
+        mainCard.addView(reload, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 14
+        })
+
+        mainCard.addView(sectionTitle("Meta de pontos"))
         meta = EditText(this).apply {
             setText("232")
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFFB9C5D0.toInt())
+            setTextColor(Color.WHITE)
+            setHintTextColor(muted)
             hint = "Ex.: 232"
+            background = GradientDrawable().apply {
+                setColor(0xFF0F172A.toInt())
+                cornerRadius = 18f
+                setStroke(2, 0xFF334155.toInt())
+            }
+            setPadding(20, 18, 20, 18)
         }
-        root.addView(meta, LinearLayout.LayoutParams(-1, 56))
-        val start = Button(this).apply { text = "INICIAR PAINEL FLUTUANTE"; setOnClickListener { startOverlay() } }
-        root.addView(start)
-        status = text("Carregando jogos...", 13f, 0xFFB9C5D0.toInt())
-        root.addView(status)
-        root.addView(
-            text(
-                "O painel mostra a pontuação de cada time, o total e os pontos restantes. Atualização automática a cada 5 segundos (conforme disponibilidade da fonte ESPN).",
-                13f,
-                0xFFB9C5D0.toInt()
-            )
-        )
-        setContentView(ScrollView(this).apply { addView(root) })
+        mainCard.addView(meta)
+
+        val start = Button(this).apply {
+            text = "INICIAR PAINEL FLUTUANTE"
+            setTextColor(0xFF052E16.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                setColor(accent)
+                cornerRadius = 20f
+            }
+            setPadding(16, 24, 16, 24)
+            setOnClickListener { startOverlay() }
+        }
+        mainCard.addView(start, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 20
+        })
+
+        status = TextView(this).apply {
+            text = "Carregando jogos..."
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(4, 14, 4, 4)
+        }
+        mainCard.addView(status)
+
+        root.addView(mainCard)
+
+        root.addView(TextView(this).apply {
+            text = "Toque na caixa da partida para abrir a lista completa. O painel mostra placar, quarto/relógio NBA, total e pontos restantes."
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(4, 14, 4, 0)
+        })
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(bgMain)
+            addView(root)
+        })
         loadGames()
+    }
+
+    private fun updateSelectedInfo() {
+        val g = games.getOrNull(list.selectedItemPosition) ?: return
+        selectedInfo.text = "Selecionado: ${g.label}  •  ${g.timingLine}"
     }
 
     private fun dateLabel(): String {
@@ -101,18 +217,35 @@ class MainActivity : Activity() {
                 val found = NbaApi.games(selectedDate)
                 runOnUiThread {
                     games = found
-                    list.adapter = ArrayAdapter(
-                        this,
-                        android.R.layout.simple_spinner_dropdown_item,
-                        found.map { "${it.label}  •  ${it.status.ifBlank { "Agendado" }}" }
-                    )
+                    val labels = found.map { "${it.label}  •  ${it.timingLine}" }
+                    val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels) {
+                        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                            val v = super.getView(position, convertView, parent) as TextView
+                            v.setTextColor(Color.WHITE)
+                            v.textSize = 15f
+                            v.setPadding(12, 14, 12, 14)
+                            return v
+                        }
+
+                        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                            val v = super.getDropDownView(position, convertView, parent) as TextView
+                            v.setBackgroundColor(0xFF0F172A.toInt())
+                            v.setTextColor(Color.WHITE)
+                            v.textSize = 15f
+                            v.setPadding(24, 24, 24, 24)
+                            return v
+                        }
+                    }
+                    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    list.adapter = adapter
+                    updateSelectedInfo()
                     status.text = if (found.isEmpty()) {
                         "Nenhuma partida disponível agora. Tente atualizar."
                     } else {
-                        "${found.size} partida(s) encontrada(s)."
+                        "${found.size} partida(s) encontrada(s) — toque para escolher."
                     }
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 runOnUiThread {
                     status.text = "Não foi possível carregar os jogos. Verifique a internet e tente novamente."
                 }
