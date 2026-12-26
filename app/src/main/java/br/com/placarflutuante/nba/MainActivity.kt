@@ -54,7 +54,7 @@ class MainActivity : Activity() {
     }
     private fun chooseDate() {
         val y = selectedDate.substring(0,4).toInt(); val m = selectedDate.substring(4,6).toInt()-1; val d = selectedDate.substring(6,8).toInt()
-        DatePickerDialog(this, { _, year, month, day ->
+        DatePickerDialog(this,  _, { _, year: Int, month: Int, day: Int ->
             selectedDate = String.format(Locale.US, "%04d%02d%02d", year, month+1, day)
             dateButton.text = dateLabel(); loadGames()
         }, y, m, d).show()
@@ -75,10 +75,10 @@ class MainActivity : Activity() {
     private fun startOverlay() {
         if (games.isEmpty() || list.selectedItemPosition !in games.indices) { Toast.makeText(this, "Atualize e escolha uma partida.", Toast.LENGTH_LONG).show(); return }
         val target = meta.text.toString().toIntOrNull()
-        if (target == null || target <= 0) { meta.error="Digite uma meta válida"; return }
+        if (target == null || target <= 0) { meta.error = "Digite uma meta válida"; return }
         if (!Settings.canDrawOverlays(this)) {
             AlertDialog.Builder(this).setTitle("Permitir sobreposição").setMessage("Ative 'Permitir sobreposição a outros apps' para o painel aparecer sobre o Chrome e outros aplicativos.")
-                .setPositiveButton("Abrir configuração") { _, _ -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+                .setPositiveButton("Abrir configuração") { dialog, _ -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
                 .setNegativeButton("Cancelar", null).show(); return
         }
         val g = games[list.selectedItemPosition]
