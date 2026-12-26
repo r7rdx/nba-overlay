@@ -1,6 +1,3 @@
-cat <<'EOF' > app/src/main/java/br/com/placarflutuante/nba/MainActivity.kt
-package br.com.placarflutuante.nba
-
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
